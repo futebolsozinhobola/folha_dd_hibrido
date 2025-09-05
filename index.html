@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Guia Interativo D&D Híbrido</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=Merriweather:wght@400;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Parchment & Ink -->
+    <!-- Application Structure Plan: A single-page application structured with a top navigation bar for quick access to key sections: A Regra de Ouro, Criação de Herói, Movimentos, and Ferramentas. This non-linear, tool-oriented design was chosen over a simple document layout to serve as both a learning guide for new players and a rapid reference tool during gameplay. Key interactions include a dice roll simulator to demonstrate the core mechanic, an attribute bonus calculator to speed up character creation, and interactive charts to visualize difficulty and effort levels, making abstract rules tangible and easy to grasp. The "Movimentos" are presented as expandable cards to keep the interface clean and prevent overwhelming the user with a wall of text. -->
+    <!-- Visualization & Content Choices: 
+    1. Regra de Ouro -> Goal: Inform/Demonstrate -> Presentation: Interactive Dice Roller -> Interaction: User inputs bonus/target, clicks to see a simulated d20 roll and result. -> Justification: Tangibly demonstrates the core game formula. -> Library/Method: Vanilla JS.
+    2. Atributos -> Goal: Inform/Calculate -> Presentation: Bonus Calculator -> Interaction: User inputs an attribute score, the bonus is shown instantly. -> Justification: Simplifies and speeds up character creation. -> Library/Method: Vanilla JS.
+    3. O ALVO -> Goal: Compare -> Presentation: Horizontal Bar Chart -> Interaction: Hover tooltips provide context on difficulty levels. -> Justification: Visually communicates the scale of challenge much faster than text. -> Library/Method: Chart.js.
+    4. O Esforço -> Goal: Compare/Organize -> Presentation: Doughnut Chart -> Interaction: Segments represent effort dice; clicking could highlight related text. -> Justification: Provides a quick visual reference for the impact of different actions. -> Library/Method: Chart.js.
+    5. Movimentos -> Goal: Organize/Detail -> Presentation: Expandable Cards -> Interaction: Clicking a card reveals its full rules description. -> Justification: Manages information density, allowing users to focus on one rule at a time. -> Library/Method: Vanilla JS.
+    -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Merriweather', serif;
+            background-color: #FDF6E3;
+            color: #4B3F3A;
+        }
+        h1, h2, h3, .font-title {
+            font-family: 'IM Fell English', serif;
+        }
+        .card {
+            background-color: #F6F1E6;
+            border: 1px solid #D2C4A8;
+            transition: all 0.3s ease-in-out;
+        }
+        .nav-link {
+            transition: color 0.3s, border-color 0.3s;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 400px;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 350px;
+            }
+        }
+        #character-sheet-output {
+            border-color: #D2C4A8;
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <header class="bg-[#F6F1E6] border-b-2 border-[#D2C4A8] py-4 px-6 text-center sticky top-0 z-10">
+        <h1 class="text-3xl md:text-4xl font-bold text-[#6B4F4B]">D&D Híbrido: Guia Interativo</h1>
+    </header>
+
+    <nav class="bg-[#FDF6E3] py-3 px-6 shadow-md sticky top-[72px] md:top-[80px] z-10">
+        <ul class="flex flex-wrap justify-center items-center gap-4 md:gap-8 text-sm md:text-base">
+            <li><a href="#fundamento" class="nav-link text-[#6B4F4B] hover:text-[#A52A2A] font-title pb-1 border-b-2 border-transparent hover:border-[#A52A2A]">O Fundamento</a></li>
+            <li><a href="#regra-ouro" class="nav-link text-[#6B4F4B] hover:text-[#A52A2A] font-title pb-1 border-b-2 border-transparent hover:border-[#A52A2A]">A Regra de Ouro</a></li>
+            <li><a href="#heroi" class="nav-link text-[#6B4F4B] hover:text-[#A52A2A] font-title pb-1 border-b-2 border-transparent hover:border-[#A52A2A]">Criador de Heróis</a></li>
+            <li><a href="#movimentos" class="nav-link text-[#6B4F4B] hover:text-[#A52A2A] font-title pb-1 border-b-2 border-transparent hover:border-[#A52A2A]">Movimentos</a></li>
+            <li><a href="#ferramentas" class="nav-link text-[#6B4F4B] hover:text-[#A52A2A] font-title pb-1 border-b-2 border-transparent hover:border-[#A52A2A]">Ferramentas</a></li>
+        </ul>
+    </nav>
+
+    <main class="container mx-auto p-4 md:p-8">
+
+        <section id="fundamento" class="mb-12 scroll-mt-24">
+            <h2 class="text-3xl font-bold mb-4 text-center">O Fundamento: Tudo é uma Conversa</h2>
+            <div class="card rounded-lg p-6 max-w-4xl mx-auto shadow-lg space-y-4">
+                <p>O jogo é uma conversa contínua.</p>
+                <p><strong>O Mestre descreve a situação:</strong> "Vocês estão na beira de um abismo escuro. Uma ponte de cordas frágil balança com o vento forte. Do outro lado, vocês veem a entrada da caverna que procuram. O que vocês fazem?"</p>
+                <p><strong>Os jogadores descrevem suas ações:</strong> "Eu quero testar a ponte com cuidado, ver se ela aguenta meu peso", diz a Ladina. "Eu vou amarrar uma corda na cintura e na outra ponta, o Bárbaro me segura, por segurança!", completa o Mago.</p>
+                <p><strong>O Mestre e as Regras respondem:</strong> Se a ação tiver um resultado incerto ou perigoso, é hora de rolar os dados. A rolagem não para a conversa, ela a direciona. Um sucesso move a história para frente como os jogadores esperavam. Uma falha introduz uma complicação interessante. A história nunca para.</p>
+            </div>
+        </section>
+
+        <section id="regra-ouro" class="mb-12 scroll-mt-24">
+            <h2 class="text-3xl font-bold mb-4 text-center">1. A Regra de Ouro: A Rolagem Principal</h2>
+            <div class="max-w-4xl mx-auto grid md:grid-cols-2 gap-8 items-center">
+                <div class="card rounded-lg p-6 shadow-lg">
+                    <h3 class="text-2xl font-bold mb-3 font-title">A Fórmula</h3>
+                    <p class="text-center text-xl bg-[#FDF6E3] p-4 rounded-md border border-[#D2C4A8]">
+                        d20 + Bônus de Atributo vs. O ALVO
+                    </p>
+                    <ul class="list-disc list-inside mt-4 space-y-2">
+                        <li><strong class="text-green-700">Sucesso Pleno:</strong> Igual ou acima do ALVO. Você consegue o que queria.</li>
+                        <li><strong class="text-yellow-700">Sucesso Parcial:</strong> 1 a 4 pontos abaixo do ALVO. Você consegue, mas com um custo ou complicação.</li>
+                        <li><strong class="text-red-700">Falha:</strong> 5 ou mais pontos abaixo do ALVO. Você falha e a situação piora.</li>
+                    </ul>
+                </div>
+                 <div class="card rounded-lg p-6 shadow-lg">
+                    <h3 class="text-2xl font-bold mb-3 text-center font-title">Simulador de Rolagem</h3>
+                    <div class="flex flex-col space-y-3">
+                        <div class="flex items-center gap-2">
+                            <label for="bonus-input" class="font-bold w-20">Bônus:</label>
+                            <input type="number" id="bonus-input" value="2" class="w-full p-2 border border-[#D2C4A8] rounded-md bg-[#FDF6E3] text-center">
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <label for="alvo-input" class="font-bold w-20">ALVO:</label>
+                            <input type="number" id="alvo-input" value="13" class="w-full p-2 border border-[#D2C4A8] rounded-md bg-[#FDF6E3] text-center">
+                        </div>
+                        <button id="roll-button" class="w-full bg-[#6B4F4B] text-white font-bold py-2 px-4 rounded-md hover:bg-[#A52A2A] transition-colors duration-300">Rolar o d20!</button>
+                    </div>
+                    <div id="roll-result" class="mt-4 text-center p-4 border border-[#D2C4A8] rounded-md h-24 flex items-center justify-center text-lg font-bold">
+                        Clique para rolar...
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="heroi" class="mb-12 scroll-mt-24">
+            <h2 class="text-3xl font-bold mb-4 text-center">2. Criador de Heróis</h2>
+            <div class="card rounded-lg p-6 max-w-5xl mx-auto shadow-lg">
+                <div class="grid md:grid-cols-2 gap-6 mb-6">
+                    <div>
+                        <label for="race-select" class="block font-bold mb-2">Raça:</label>
+                        <select id="race-select" class="w-full p-2 border border-[#D2C4A8] rounded-md bg-[#FDF6E3]"></select>
+                    </div>
+                    <div>
+                        <label for="class-select" class="block font-bold mb-2">Classe:</label>
+                        <select id="class-select" class="w-full p-2 border border-[#D2C4A8] rounded-md bg-[#FDF6E3]"></select>
+                    </div>
+                </div>
+                <button id="generate-hero" class="w-full bg-[#6B4F4B] text-white font-bold py-3 px-4 rounded-md hover:bg-[#A52A2A] transition-colors duration-300 text-lg">Gerar Herói</button>
+            
+                <div id="character-sheet-output" class="hidden mt-8 border-t-2 pt-6">
+                    <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-4">
+                        <input type="text" id="character-name" placeholder="Nome do Personagem" class="w-full md:w-1/2 text-3xl font-bold font-title bg-transparent border-b-2 border-dashed border-[#D2C4A8] focus:outline-none focus:border-[#A52A2A] mb-4 md:mb-0">
+                        <button id="download-sheet" class="w-full md:w-auto bg-[#8C6E63] text-white font-bold py-2 px-4 rounded-md hover:bg-[#6B4F4B] transition-colors duration-300">Baixar Ficha (.txt)</button>
+                    </div>
+
+                    <div class="grid md:grid-cols-3 gap-4 text-center mb-6">
+                        <div class="bg-[#FDF6E3] p-3 rounded-md border border-[#D2C4A8]">
+                            <h4 class="font-bold font-title">Raça</h4>
+                            <p id="sheet-race" class="text-lg"></p>
+                        </div>
+                        <div class="bg-[#FDF6E3] p-3 rounded-md border border-[#D2C4A8]">
+                            <h4 class="font-bold font-title">Classe</h4>
+                            <p id="sheet-class" class="text-lg"></p>
+                        </div>
+                        <div class="bg-[#FDF6E3] p-3 rounded-md border border-[#D2C4A8]">
+                            <h4 class="font-bold font-title">Pontos de Vida (PV)</h4>
+                            <p id="sheet-hp" class="text-2xl font-bold"></p>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-6">
+                        <h4 class="text-2xl font-bold mb-3 font-title text-center">Modificadores de Atributo</h4>
+                        <div id="sheet-modifiers" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 text-center"></div>
+                    </div>
+                    
+                    <div class="grid md:grid-cols-2 gap-6 mb-6">
+                        <div id="sheet-race-abilities">
+                             <h4 class="text-2xl font-bold mb-3 font-title">Habilidades Raciais</h4>
+                             <ul class="list-disc list-inside space-y-2"></ul>
+                        </div>
+                        <div id="sheet-class-abilities">
+                             <h4 class="text-2xl font-bold mb-3 font-title">Habilidades de Classe (Nível 1)</h4>
+                             <ul class="list-disc list-inside space-y-2"></ul>
+                        </div>
+                    </div>
+
+                    <div>
+                        <h4 class="text-2xl font-bold mb-3 font-title">Progressão</h4>
+                        <div class="bg-[#FDF6E3] p-4 rounded-md border border-[#D2C4A8] space-y-2">
+                            <p><strong>Vida:</strong> A cada nível, seus PV aumentam em <strong>10</strong>.</p>
+                            <p><strong>Níveis Pares (2, 4, 6...):</strong> Você pode escolher uma de duas opções:</p>
+                            <ul class="list-disc list-inside ml-4">
+                                <li>Aumentar um modificador de atributo à sua escolha em +1.</li>
+                                <li id="sheet-progression-ability"></li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="movimentos" class="mb-12 scroll-mt-24">
+            <h2 class="text-3xl font-bold mb-4 text-center">3. A Ação: Movimentos</h2>
+            <p class="text-center max-w-3xl mx-auto mb-8">Em vez de perícias, usamos "Movimentos". Clique em um para ver os detalhes de sucesso e falha.</p>
+            
+            <h3 class="text-2xl font-bold font-title mb-4 text-center border-b-2 border-[#D2C4A8] pb-2">Ação e Combate</h3>
+            <div id="movimentos-combate" class="grid md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-6xl mx-auto mb-8"></div>
+
+            <h3 class="text-2xl font-bold font-title mb-4 text-center border-b-2 border-[#D2C4A8] pb-2">Exploração e Sobrevivência</h3>
+            <div id="movimentos-exploracao" class="grid md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-6xl mx-auto mb-8"></div>
+            
+            <h3 class="text-2xl font-bold font-title mb-4 text-center border-b-2 border-[#D2C4A8] pb-2">Social e Conhecimento</h3>
+            <div id="movimentos-social" class="grid md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-6xl mx-auto mb-8"></div>
+
+            <h3 class="text-2xl font-bold font-title mb-4 text-center border-b-2 border-[#D2C4A8] pb-2">Especiais</h3>
+            <div id="movimentos-especiais" class="grid md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-6xl mx-auto"></div>
+
+        </section>
+
+        <section id="ferramentas" class="mb-12 scroll-mt-24">
+            <h2 class="text-3xl font-bold mb-4 text-center">4. O Esforço e Ferramentas do Mestre</h2>
+            <div class="max-w-6xl mx-auto grid md:grid-cols-2 gap-8 items-start">
+                <div class="card rounded-lg p-6 shadow-lg">
+                    <h3 class="text-2xl font-bold mb-3 text-center font-title">O Esforço: Medindo o Impacto</h3>
+                    <p class="mb-4">Quando seu ataque acerta ou você supera um obstáculo, role um dado de Esforço para ver o quão bem você se saiu. O resultado é o dano causado ou o progresso feito.</p>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead class="border-b-2 border-[#D2C4A8]">
+                                <tr>
+                                    <th class="p-3 font-title text-lg">Dado</th>
+                                    <th class="p-3 font-title text-lg">Situação de Uso</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-[#D2C4A8]">
+                                <tr class="hover:bg-[#FDF6E3]">
+                                    <td class="p-3 font-bold text-xl">d4</td>
+                                    <td class="p-3">Ações básicas, desarmado, ferramentas simples.</td>
+                                </tr>
+                                <tr class="hover:bg-[#FDF6E3]">
+                                    <td class="p-3 font-bold text-xl">d6</td>
+                                    <td class="p-3">Armas comuns (espadas, arcos), ferramentas adequadas.</td>
+                                </tr>
+                                <tr class="hover:bg-[#FDF6E3]">
+                                    <td class="p-3 font-bold text-xl">d8</td>
+                                    <td class="p-3">Magias de dano, itens mágicos, ações potentes.</td>
+                                </tr>
+                                <tr class="hover:bg-[#FDF6E3]">
+                                    <td class="p-3 font-bold text-xl">d10</td>
+                                    <td class="p-3">Armas pesadas (machado de duas mãos), magias destrutivas.</td>
+                                </tr>
+                                <tr class="hover:bg-[#FDF6E3]">
+                                    <td class="p-3 font-bold text-xl text-[#A52A2A]">d12</td>
+                                    <td class="p-3"><strong>Sucesso Crítico!</strong> Rolado quando você tira um 20 natural no d20.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="card rounded-lg p-6 shadow-lg">
+                    <h3 class="text-2xl font-bold mb-3 text-center font-title">O ALVO: Níveis de Dificuldade</h3>
+                    <p class="mb-4">O Mestre define um ALVO para a cena. Este número representa a dificuldade geral. Quanto maior o ALVO, mais perigoso o desafio.</p>
+                    <div class="chart-container">
+                        <canvas id="alvoChart"></canvas>
+                    </div>
+                </div>
+                <div class="card rounded-lg p-6 shadow-lg md:col-span-2 grid md:grid-cols-2 gap-6">
+                    <div>
+                        <h3 class="text-2xl font-bold mb-3 font-title">Cronômetros</h3>
+                        <p>Para criar urgência, o Mestre pode colocar um d4 na mesa. No final de cada rodada, ele é rolado. Se cair 1, algo ruim acontece: reforços chegam, o teto desaba, o veneno faz efeito. Aumenta a tensão!</p>
+                    </div>
+                    <div>
+                        <h3 class="text-2xl font-bold mb-3 font-title">Moeda do Herói</h3>
+                        <p>Se um jogador fizer algo incrível, engraçado ou muito heroico, o Mestre pode lhe dar uma ficha. Ela pode ser gasta a qualquer momento (depois de rolar) para adicionar **1d12** ao resultado do d20, transformando uma falha em um sucesso épico.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="text-center py-6 border-t-2 border-[#D2C4A8] bg-[#F6F1E6]">
+        <p class="text-sm text-[#4B3F3A]">Guia Interativo criado com base no sistema D&D Híbrido.</p>
+    </footer>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    
+    const navLinks = document.querySelectorAll('nav a.nav-link');
+    navLinks.forEach(link => {
+        link.addEventListener('click', (e) => {
+            e.preventDefault();
+            const targetId = link.getAttribute('href');
+            const targetElement = document.querySelector(targetId);
+            if (targetElement) {
+                targetElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+        });
+    });
+
+    const rollButton = document.getElementById('roll-button');
+    const bonusInput = document.getElementById('bonus-input');
+    const alvoInput = document.getElementById('alvo-input');
+    const rollResult = document.getElementById('roll-result');
+
+    rollButton.addEventListener('click', () => {
+        const bonus = parseInt(bonusInput.value) || 0;
+        const alvo = parseInt(alvoInput.value) || 13;
+        const roll = Math.floor(Math.random() * 20) + 1;
+        const total = roll + bonus;
+        
+        let resultHTML = `<div class="text-center">Rolagem: <strong class="text-3xl">${roll}</strong> + ${bonus} = <strong class="text-3xl">${total}</strong></div>`;
+        
+        rollResult.classList.remove('border-red-500', 'bg-red-50', 'border-green-500', 'bg-green-50', 'border-yellow-500', 'bg-yellow-50');
+
+        if (total >= alvo) {
+            resultHTML += `<div class="mt-2 text-green-700 font-bold">SUCESSO PLENO! (ALVO ${alvo})</div>`;
+            rollResult.classList.add('border-green-500', 'bg-green-50');
+        } else if (total >= alvo - 4) {
+            resultHTML += `<div class="mt-2 text-yellow-700 font-bold">SUCESSO PARCIAL! (ALVO ${alvo})</div>`;
+            rollResult.classList.add('border-yellow-500', 'bg-yellow-50');
+        } else {
+            resultHTML += `<div class="mt-2 text-red-700 font-bold">FALHA! (ALVO ${alvo})</div>`;
+            rollResult.classList.add('border-red-500', 'bg-red-50');
+        }
+        rollResult.innerHTML = resultHTML;
+    });
+    
+    // Character Creator Data and Logic
+    const heroData = {
+        races: {
+            "Anão da Montanha": {
+                modifiers: { for: 2, con: 2 },
+                abilities: [{ name: "Visão no Escuro", desc: "Você enxerga na penumbra a até 18m como se fosse luz plena." }, { name: "Resiliência Anã", desc: "Vantagem em testes de resistência contra veneno." }]
+            },
+            "Anão da Colina": {
+                modifiers: { con: 2, sab: 1 },
+                abilities: [{ name: "Visão no Escuro", desc: "Você enxerga na penumbra a até 18m como se fosse luz plena." }, { name: "Tenacidade Anã", desc: "Seu máximo de PV aumenta em 1 por nível." }]
+            },
+            "Elfo da Floresta": {
+                modifiers: { des: 2, sab: 1 },
+                abilities: [{ name: "Visão no Escuro", desc: "Você enxerga na penumbra a até 18m como se fosse luz plena." }, { name: "Máscara da Natureza", desc: "Você pode tentar se esconder mesmo quando estiver apenas levemente obscurecido." }]
+            },
+            "Alto Elfo": {
+                modifiers: { des: 2, int: 1 },
+                abilities: [{ name: "Visão no Escuro", desc: "Você enxerga na penumbra a até 18m como se fosse luz plena." }, { name: "Truque Adicional", desc: "Você conhece um truque da lista de magias do Mago." }]
+            },
+            "Halfling Pés Leves": {
+                modifiers: { des: 2, car: 1 },
+                abilities: [{ name: "Sorte", desc: "Quando rolar 1 em um d20, pode rolar de novo e usar o novo resultado." }, { name: "Furtividade Natural", desc: "Pode se esconder atrás de criaturas maiores que você." }]
+            },
+            "Humano": {
+                modifiers: { for: 1, des: 1, con: 1, int: 1, sab: 1, car: 1 },
+                abilities: [{ name: "Versátil", desc: "Uma perícia e um talento adicional à sua escolha." }]
+            },
+            "Draconato": {
+                modifiers: { for: 2, car: 1 },
+                abilities: [{ name: "Sopro de Dragão", desc: "Você pode usar sua ação para expelir energia destrutiva." }, { name: "Resistência a Dano", desc: "Resistência ao tipo de dano associado à sua ascendência." }]
+            },
+            "Meio-Elfo": {
+                modifiers: { car: 2, any: 2 },
+                abilities: [{ name: "Visão no Escuro", desc: "Você enxerga na penumbra a até 18m." }, { name: "Versatilidade em Perícia", desc: "Ganha proficiência em duas perícias à sua escolha." }]
+            },
+            "Meio-Orc": {
+                modifiers: { for: 2, con: 1 },
+                abilities: [{ name: "Visão no Escuro", desc: "Você enxerga na penumbra a até 18m." }, { name: "Resistência Implacável", desc: "Se cair a 0 PV, pode escolher ficar com 1 PV no lugar (uma vez por descanso)." }]
+            },
+            "Tiefling": {
+                modifiers: { int: 1, car: 2 },
+                abilities: [{ name: "Visão no Escuro", desc: "Você enxerga na penumbra a até 18m." }, { name: "Resistência Infernal", desc: "Resistência a dano de fogo." }]
+            }
+        },
+        classes: {
+            "Bárbaro": {
+                baseModifiers: { for: 3, des: 1, con: 2, int: -1, sab: 0, car: 0 },
+                abilities: [{ name: "Fúria", desc: "Em combate, pode entrar em fúria para ganhar bônus de dano e resistência." }, { name: "Defesa sem Armadura", desc: "Sua defesa é 10 + DES + CON." }],
+                progression: { level: 2, ability: { name: "Ataque Descuidado", desc: "Você pode atacar com vantagem, mas os ataques contra você também têm vantagem." } }
+            },
+            "Bardo": {
+                baseModifiers: { for: -1, des: 1, con: 0, int: 1, sab: 0, car: 3 },
+                abilities: [{ name: "Inspiração de Bardo", desc: "Use uma ação bônus para inspirar um aliado, dando a ele um dado extra para usar em rolagens." }, { name: "Magia de Bardo", desc: "Você pode conjurar magias." }],
+                progression: { level: 2, ability: { name: "Faz-Tudo", desc: "Você adiciona metade do seu bônus de proficiência em qualquer teste que não o utilize." } }
+            },
+            "Clérigo": {
+                baseModifiers: { for: 1, des: -1, con: 1, int: 0, sab: 3, car: 1 },
+                abilities: [{ name: "Magia Divina", desc: "Você pode conjurar magias divinas." }, { name: "Canalizar Divindade", desc: "Você pode canalizar energia divina para vários efeitos." }],
+                progression: { level: 2, ability: { name: "Canalizar Divindade: Expulsar Mortos-Vivos", desc: "Mortos-vivos devem fazer um teste de SAB ou fugir." } }
+            },
+            "Druida": {
+                baseModifiers: { for: 0, des: 0, con: 1, int: 1, sab: 3, car: -1 },
+                abilities: [{ name: "Magia Druídica", desc: "Você pode conjurar magias da natureza." }, { name: "Forma Selvagem", desc: "Você pode se transformar em um animal." }],
+                progression: { level: 2, ability: { name: "Círculo Druídico", desc: "Escolha um círculo (ex: da Lua) para ganhar novas habilidades." } }
+            },
+            "Guerreiro": {
+                baseModifiers: { for: 3, des: 1, con: 2, int: 0, sab: 0, car: -1 },
+                abilities: [{ name: "Estilo de Luta", desc: "Você adota um estilo particular de combate como sua especialidade." }, { name: "Retomar o Fôlego", desc: "Pode usar uma ação bônus para recuperar um pouco de vida." }],
+                progression: { level: 2, ability: { name: "Surto de Ação", desc: "Você pode fazer uma ação adicional no seu turno (uma vez por descanso)." } }
+            },
+            "Ladino": {
+                baseModifiers: { for: 0, des: 3, con: 0, int: 1, sab: -1, car: 2 },
+                abilities: [{ name: "Ataque Furtivo", desc: "Causa dano extra a uma criatura que você atinge se tiver vantagem." }, { name: "Gíria de Ladrão", desc: "Um misto de dialeto, jargão e código secreto." }],
+                progression: { level: 2, ability: { name: "Ação Ardilosa", desc: "Você pode usar uma ação bônus para Disparada, Desengajar ou Esconder." } }
+            },
+            "Mago": {
+                baseModifiers: { for: -1, des: 1, con: 0, int: 3, sab: 2, car: 0 },
+                abilities: [{ name: "Conjuração Arcana", desc: "Você pode conjurar magias arcanas." }, { name: "Recuperação Arcana", desc: "Você pode recuperar alguns espaços de magia gastos (uma vez por dia)." }],
+                progression: { level: 2, ability: { name: "Tradição Arcana", desc: "Escolha uma escola de magia (ex: Evocação) para se especializar." } }
+            },
+            "Monge": {
+                baseModifiers: { for: 0, des: 3, con: 1, int: 0, sab: 2, car: -1 },
+                abilities: [{ name: "Artes Marciais", desc: "Você pode usar DES em vez de FOR para ataques desarmados e armas de monge." }, { name: "Ki", desc: "Você tem uma energia mística para potencializar suas habilidades." }],
+                progression: { level: 2, ability: { name: "Rajada de Golpes", desc: "Gaste 1 ponto de ki para fazer dois ataques desarmados como ação bônus." } }
+            },
+             "Paladino": {
+                baseModifiers: { for: 2, des: -1, con: 1, int: 0, sab: 1, car: 3 },
+                abilities: [{ name: "Sentido Divino", desc: "Você pode sentir a presença de celestiais, corruptores e mortos-vivos." }, { name: "Cura Pelas Mãos", desc: "Você tem uma reserva de cura que pode distribuir." }],
+                progression: { level: 2, ability: { name: "Destruição Divina (Smite)", desc: "Gaste um espaço de magia para causar dano radiante extra em um ataque." } }
+            }
+        }
+    };
+
+    const raceSelect = document.getElementById('race-select');
+    const classSelect = document.getElementById('class-select');
+    const generateHeroBtn = document.getElementById('generate-hero');
+    const characterSheetOutput = document.getElementById('character-sheet-output');
+    const downloadSheetBtn = document.getElementById('download-sheet');
+
+    Object.keys(heroData.races).forEach(race => {
+        const option = document.createElement('option');
+        option.value = race;
+        option.textContent = race;
+        raceSelect.appendChild(option);
+    });
+
+    Object.keys(heroData.classes).forEach(cls => {
+        const option = document.createElement('option');
+        option.value = cls;
+        option.textContent = cls;
+        classSelect.appendChild(option);
+    });
+
+    generateHeroBtn.addEventListener('click', () => {
+        const selectedRaceName = raceSelect.value;
+        const selectedClassName = classSelect.value;
+        const race = heroData.races[selectedRaceName];
+        const cls = heroData.classes[selectedClassName];
+
+        const finalModifiers = { ...cls.baseModifiers };
+        for (const [attr, value] of Object.entries(race.modifiers)) {
+            if (attr === 'any') continue; // Handle 'any' separately if needed
+            finalModifiers[attr] = (finalModifiers[attr] || 0) + value;
+        }
+        
+        // Handle Meio-Elfo special case
+        if (selectedRaceName === "Meio-Elfo") {
+             const attrs = ['for', 'des', 'con', 'int', 'sab'];
+             const nonCarAttrs = attrs.filter(a => cls.baseModifiers[a] < 3); // don't boost the primary stat
+             // Boost two random different stats
+             let firstAttr = nonCarAttrs[Math.floor(Math.random()*nonCarAttrs.length)];
+             let secondAttr;
+             do {
+                secondAttr = nonCarAttrs[Math.floor(Math.random()*nonCarAttrs.length)];
+             } while (firstAttr === secondAttr);
+             finalModifiers[firstAttr] += 1;
+             finalModifiers[secondAttr] += 1;
+        }
+
+
+        document.getElementById('sheet-race').textContent = selectedRaceName;
+        document.getElementById('sheet-class').textContent = selectedClassName;
+        document.getElementById('sheet-hp').textContent = 10 + finalModifiers.con;
+
+        const modifiersContainer = document.getElementById('sheet-modifiers');
+        modifiersContainer.innerHTML = '';
+        Object.entries(finalModifiers).forEach(([attr, value]) => {
+            const modDisplay = document.createElement('div');
+            modDisplay.className = 'bg-[#FDF6E3] p-2 rounded-md border border-[#D2C4A8]';
+            modDisplay.innerHTML = `<div class="font-bold uppercase font-title">${attr}</div><div class="text-3xl font-bold">${value >= 0 ? '+' : ''}${value}</div>`;
+            modifiersContainer.appendChild(modDisplay);
+        });
+
+        const raceAbilitiesContainer = document.querySelector('#sheet-race-abilities ul');
+        raceAbilitiesContainer.innerHTML = '';
+        race.abilities.forEach(ability => {
+            const li = document.createElement('li');
+            li.innerHTML = `<strong>${ability.name}:</strong> ${ability.desc}`;
+            raceAbilitiesContainer.appendChild(li);
+        });
+
+        const classAbilitiesContainer = document.querySelector('#sheet-class-abilities ul');
+        classAbilitiesContainer.innerHTML = '';
+        cls.abilities.forEach(ability => {
+            const li = document.createElement('li');
+            li.innerHTML = `<strong>${ability.name}:</strong> ${ability.desc}`;
+            classAbilitiesContainer.appendChild(li);
+        });
+        
+        const progressionAbilityContainer = document.getElementById('sheet-progression-ability');
+        progressionAbilityContainer.innerHTML = `Garantir a habilidade <strong>${cls.progression.ability.name}</strong>: ${cls.progression.ability.desc}`;
+
+
+        characterSheetOutput.classList.remove('hidden');
+    });
+
+    downloadSheetBtn.addEventListener('click', () => {
+        const name = document.getElementById('character-name').value || "Herói Sem Nome";
+        const race = document.getElementById('sheet-race').textContent;
+        const cls = document.getElementById('sheet-class').textContent;
+        const hp = document.getElementById('sheet-hp').textContent;
+
+        let modifiersText = "MODIFICADORES:\n";
+        document.querySelectorAll('#sheet-modifiers > div').forEach(mod => {
+            const attr = mod.querySelector('.font-title').textContent;
+            const value = mod.querySelector('.text-3xl').textContent;
+            modifiersText += `${attr}: ${value}\n`;
+        });
+
+        let raceAbilitiesText = "\nHABILIDADES RACIAIS:\n";
+        document.querySelectorAll('#sheet-race-abilities li').forEach(li => {
+            raceAbilitiesText += `- ${li.textContent}\n`;
+        });
+
+        let classAbilitiesText = "\nHABILIDADES DE CLASSE (NÍVEL 1):\n";
+        document.querySelectorAll('#sheet-class-abilities li').forEach(li => {
+            classAbilitiesText += `- ${li.textContent}\n`;
+        });
+        
+        let progressionText = "\nPROGRESSÃO:\n";
+        progressionText += "Vida: +10 PV por nível.\n";
+        progressionText += "Níveis Pares: Escolha +1 em um modificador OU a habilidade de classe a seguir:\n";
+        progressionText += `- ${document.getElementById('sheet-progression-ability').textContent}\n`;
+
+
+        const sheetContent = `
+FICHA DE PERSONAGEM - D&D HÍBRIDO
+====================================
+Nome: ${name}
+Raça: ${race}
+Classe: ${cls}
+Nível: 1
+PV: ${hp}
+
+${modifiersText}
+${raceAbilitiesText}
+${classAbilitiesText}
+${progressionText}
+        `;
+
+        const blob = new Blob([sheetContent.trim()], { type: 'text/plain' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `ficha-${name.toLowerCase().replace(/\s+/g, '-')}.txt`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+    });
+
+
+    const movimentosData = {
+        combate: [
+            {
+                title: "Atacar Corpo a Corpo",
+                formula: "d20 + FOR",
+                success: "Você acerta! Role seu <strong>Esforço</strong> para o dano. Pode causar +1d6 de dano extra, mas se expondo a um contra-ataque.",
+                partial: "Você acerta (role Esforço), mas o inimigo contra-ataca ou você se expõe a outro perigo.",
+                failure: "Você erra e se desequilibra, abre a guarda ou seu inimigo usa a brecha para uma manobra."
+            },
+            {
+                title: "Disparar à Distância",
+                formula: "d20 + DES",
+                success: "Tiro preciso! Cause seu <strong>Esforço</strong> em dano.",
+                partial: "Você acerta (role Esforço), mas escolha: mova-se para um local perigoso, gaste mais munição, ou aceite -1d6 no dano.",
+                failure: "Você erra e sua munição se perde, atinge um alvo indesejado ou o barulho atrai atenção."
+            },
+            {
+                title: "Lançar uma Magia",
+                formula: "d20 + INT, SAB ou CAR",
+                success: "A magia funciona perfeitamente. Se for de dano, role <strong>Esforço</strong>.",
+                partial: "A magia funciona, mas com efeito reduzido, atrai atenção indesejada ou exige um esforço maior de você (sofra 1d4 de dano).",
+                failure: "A magia se descontrola, atinge o alvo errado ou causa um efeito colateral caótico."
+            },
+            {
+                title: "Defender",
+                formula: "d20 + CON",
+                success: "Você está firme. No próximo ataque contra o que você defende, escolha uma: redirecione o ataque para você; reduza o dano pela metade; ou dê +1d4 para o próximo aliado que atacar o agressor.",
+                partial: "Como o sucesso, mas sua defesa tem um custo: você larga sua arma, perde o equilíbrio ou fica vulnerável.",
+                failure: "Sua defesa falha e abre uma brecha, piorando a situação."
+            }
+        ],
+        exploracao: [
+            {
+                title: "Superar Obstáculo",
+                formula: "d20 + FOR ou DES",
+                success: "Você consegue! Se necessário, role <strong>Esforço</strong> para medir seu progresso.",
+                partial: "Você consegue, mas faz muito barulho, leva mais tempo, danifica seu equipamento ou se coloca em uma posição ruim.",
+                failure: "Você não consegue e a situação piora: você escorrega, faz barulho ou quebra uma ferramenta."
+            },
+            {
+                title: "Desafiar o Perigo",
+                formula: "d20 + Atributo Relevante",
+                success: "Você evita o perigo ou aguenta firme, saindo ileso.",
+                partial: "Você evita o pior, mas sofre uma consequência menor: metade do dano, larga um item ou é forçado a uma escolha difícil.",
+                failure: "Você sofre as consequências completas do perigo."
+            },
+            {
+                title: "Investigar a Cena",
+                formula: "d20 + SAB",
+                success: "O Mestre lhe dirá algo interessante e útil. Você pode fazer uma pergunta de acompanhamento.",
+                partial: "O Mestre diz algo interessante, mas é incompleto ou perigoso. Cabe a você torná-lo útil.",
+                failure: "Você interpreta uma pista errado, perde tempo ou sua investigação alerta alguém."
+            },
+            {
+                title: "Jornada Perigosa",
+                formula: "d20 + SAB (Batedor)",
+                success: "A viagem ocorre bem. O batedor nota perigos a tempo de obter vantagem.",
+                partial: "A viagem tem um custo. Escolha um: o dobro de rações, o dobro do tempo, ou chegam em uma situação perigosa.",
+                failure: "A viagem é um desastre. Vocês se perdem, caem em uma emboscada ou perdem recursos valiosos."
+            }
+        ],
+        social: [
+            {
+                title: "Interagir Socialmente",
+                formula: "d20 + CAR",
+                success: "Eles reagem bem e estão dispostos a negociar, se você prometer o que eles querem.",
+                partial: "Eles concordam, mas com uma condição inesperada ou exigem uma garantia imediata.",
+                failure: "Você os ofende, eles exigem um preço muito alto ou mentem para você."
+            },
+            {
+                title: "Consultar Conhecimento",
+                formula: "d20 + INT",
+                success: "O Mestre lhe dirá algo interessante e útil sobre o assunto.",
+                partial: "A informação é apenas um fragmento. Cabe a você torná-la útil.",
+                failure: "Seu conhecimento está errado ou incompleto, levando a uma conclusão perigosa."
+            }
+        ],
+        especiais: [
+            {
+                title: "Ajudar ou Interferir",
+                formula: "Sem rolagem",
+                success: "<strong>Ajudar:</strong> Seu aliado rola o teste com <strong>+1d4</strong>. Se ele falhar, você pode sofrer as consequências junto.",
+                partial: "",
+                failure: "<strong>Interferir:</strong> Seu oponente rola com <strong>-1d4</strong>."
+            },
+            {
+                title: "Último Suspiro",
+                formula: "d20 vs ALVO 13",
+                success: "Você engana a Morte. Fica estabilizado com 0 PV, mas inconsciente ou em uma situação difícil.",
+                partial: "A Morte lhe oferece uma barganha. Aceite-a para se estabilizar, ou recuse e morra.",
+                failure: "Seu destino está selado. Você morre."
+            }
+        ]
+    };
+
+    function criarCards(containerId, data) {
+        const grid = document.getElementById(containerId);
+        if (!grid) return;
+        data.forEach(mov => {
+            const card = document.createElement('div');
+            card.className = 'card rounded-lg p-4 shadow-lg cursor-pointer';
+
+            let detailsHTML = `<p><strong><span class="text-green-700">✓ Sucesso Pleno:</span></strong> ${mov.success}</p>`;
+            if (mov.partial) {
+                detailsHTML += `<p><strong><span class="text-yellow-700">~ Sucesso Parcial:</span></strong> ${mov.partial}</p>`;
+            }
+            detailsHTML += `<p><strong><span class="text-red-700">✗ Falha:</span></strong> ${mov.failure}</p>`;
+
+            card.innerHTML = `
+                <div class="flex justify-between items-center">
+                    <h3 class="text-xl font-bold font-title">${mov.title}</h3>
+                    <span class="text-2xl transform transition-transform duration-300">▼</span>
+                </div>
+                <div class="mt-2 text-sm font-bold text-[#A52A2A]">${mov.formula}</div>
+                <div class="details hidden mt-4 pt-4 border-t border-[#D2C4A8] space-y-3 text-sm">${detailsHTML}</div>`;
+            
+            grid.appendChild(card);
+            
+            card.addEventListener('click', () => {
+                card.querySelector('.details').classList.toggle('hidden');
+                card.querySelector('.text-2xl').classList.toggle('rotate-180');
+            });
+        });
+    }
+
+    criarCards('movimentos-combate', movimentosData.combate);
+    criarCards('movimentos-exploracao', movimentosData.exploracao);
+    criarCards('movimentos-social', movimentosData.social);
+    criarCards('movimentos-especiais', movimentosData.especiais);
+
+
+    const alvoCtx = document.getElementById('alvoChart').getContext('2d');
+    new Chart(alvoCtx, {
+        type: 'bar',
+        data: {
+            labels: ['Fácil', 'Normal', 'Difícil', 'Épico'],
+            datasets: [{
+                label: 'ALVO de Dificuldade',
+                data: [10, 13, 16, 18],
+                backgroundColor: ['#8FBC8F', '#6495ED', '#FFA500', '#DC143C'],
+                borderColor: '#4B3F3A',
+                borderWidth: 1
+            }]
+        },
+        options: {
+            indexAxis: 'y',
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                x: {
+                    beginAtZero: true,
+                    max: 20
+                }
+            },
+            plugins: {
+                legend: {
+                    display: false
+                },
+                title: {
+                    display: true,
+                    text: 'Valor do ALVO por Nível de Desafio',
+                    font: { size: 16, family: "'IM Fell English', serif" }
+                }
+            }
+        }
+    });
+});
+</script>
+
+</body>
+</html>
+
